@@ -422,7 +422,13 @@ function mpd_get_images_from_the_content($post_id){
             //that WordPress adds to an image that indicates its ID.
             preg_match("/(?<=wp-image-)\d+/", $tag->getAttribute('class'),$matches);
             //Get the post object for the collected ID
-            $image_obj = get_post($matches[0]);
+            $image_obj = empty($matches[0]) ? null : get_post($matches[0]);
+
+            // External/pasted images have no wp-image-N class, and the class can point at a deleted
+            // attachment. Without this, get_post(null) returned the global post and it was copied as an image.
+            if(!$image_obj || 'attachment' !== $image_obj->post_type){
+                continue;
+            }
             //Push this object into an array.
             // Save all elements needed to the duplication process
             $images_objects_from_post[ $matches[0] ] = array(
