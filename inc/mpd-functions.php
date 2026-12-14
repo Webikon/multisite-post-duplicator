@@ -401,6 +401,7 @@ function mpd_get_images_from_the_content($post_id){
 
     //Collect the sourse content
     $html   = get_post_field( 'post_content', $post_id);
+
     $doc    = new DOMDocument();
 
     @$doc->loadHTML($html);
@@ -979,7 +980,8 @@ function mpd_notices_javascript(){
                     url : ajaxurl,
                     type : 'post',
                     data : {
-                        action : 'mpd_dismiss_subdomain_notice'
+                        action : 'mpd_dismiss_subdomain_notice',
+                        nonce : '<?php echo esc_js(wp_create_nonce('mpd_ajax')); ?>'
                     }
                 });
 
@@ -996,6 +998,72 @@ function mpd_notices_javascript(){
 add_action('admin_head', "mpd_notices_javascript");
 
 /**
+ * Stops an MPD ajax request that lacks the 'mpd_ajax' nonce or comes from a user without the MPD capability.
+ *
+ * @since 1.7.8
+ * @return null
+ */
+function mpd_check_ajax_request(){
+
+    check_ajax_referer('mpd_ajax', 'nonce');
+
+    if(!current_user_can(mpd_get_required_cap())){
+        wp_die(-1, 403);
+    }
+
+}
+
+/**
+ * Whether the current user holds the MPD capability on the destination site.
+ *
+ * @since 1.7.8
+ * @param int $blog_id The destination site ID
+ * @return boolean
+ */
+function mpd_can_duplicate_to($blog_id){
+
+    $blog_id = intval($blog_id);
+
+    return $blog_id > 0 && current_user_can_for_blog($blog_id, mpd_get_required_cap());
+
+}
+
+/**
+ * Whether a post save carries the MPD metabox nonce from a user allowed to duplicate this post.
+ *
+ * @since 1.7.8
+ * @param int $post_id The post being saved
+ * @return boolean
+ */
+function mpd_verify_metabox_request($post_id){
+
+    // Saves on a destination site during a duplication reuse this request's $_POST; they are not user submits.
+    return !ms_is_switched()
+        && isset($_POST['post_ID'], $_POST['mpd_metabox_nonce'])
+        && intval($_POST['post_ID']) === intval($post_id)
+        && wp_verify_nonce(sanitize_key($_POST['mpd_metabox_nonce']), 'mpd_metabox')
+        && wp_verify_nonce(sanitize_key($_POST['mpd_metabox_nonce']), 'mpd_metabox')
+        && current_user_can(mpd_get_required_cap())
+        && current_user_can('edit_post', $post_id);
+
+}
+
+/**
+ * Stops a non-ajax MPD request from a user who cannot duplicate to the destination site.
+ *
+ * @since 1.7.8
+ * @param int $blog_id The destination site ID
+ * @return null
+ */
+function mpd_require_duplicate_cap($blog_id){
+
+    if(!current_user_can(mpd_get_required_cap()) || !mpd_can_duplicate_to($blog_id)){
+        wp_die(esc_html__('Sorry, you are not allowed to do that.'), 403);
+    }
+
+}
+
+/**
  * This function is called when a user clicks to dismiss the subdamin error message. It creates an option
  * in the network options table that tells us not to display the message again as it has been dismissed
  *
@@ -1005,6 +1073,8 @@ add_action('admin_head', "mpd_notices_javascript");
  *
  */
 function mpd_dismiss_subdomain_notice(){
+
+    mpd_check_ajax_request();
 
     update_site_option('mpd_has_dismissed_subdomain_error', 1);
 

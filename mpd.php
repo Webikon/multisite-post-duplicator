@@ -4,7 +4,7 @@
 Plugin Name: 	Multisite Post Duplicator
 Plugin URI: 	http://www.wpmaz.uk
 Description:    Duplicate/Copy/Clone any individual page, post or custom post type from one site on your multisite network to another. 
-Version: 		1.7.6
+Version: 		1.7.8
 Author: 		Mario Jaconelli
 Author URI:  	http://www.wpmaz.uk
 Text Domain: 	multisite-post-duplicator
@@ -12,6 +12,7 @@ Domain Path: 	/lang
 */
 
 define('MPD_PLUGIN', true);
+define('MPD_VERSION', '1.7.8');
 define('MPD_SETTING_PAGE', 'mpd_sp');
 define('MPD_SETTING_SECTION', 'mpd_sps');
 define('MPD_PLUGIN_URL', plugin_dir_path(__FILE__ ) );

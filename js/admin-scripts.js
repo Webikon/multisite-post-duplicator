@@ -31,6 +31,7 @@ jQuery(document).ready(function($) {
 
 		data =  {
 					action : 'mdp_get_posts',
+					nonce : mpd_admin_scripts_vars.nonce,
 					post_type : post_type_name
 				};
 
@@ -46,6 +47,7 @@ jQuery(document).ready(function($) {
 
 					data =  {
 								action : 'mdp_get_sites',
+								nonce : mpd_admin_scripts_vars.nonce,
 								post_name : post__name 
 							};
 
@@ -61,6 +63,7 @@ jQuery(document).ready(function($) {
 
 									data =  {
 												action : 'mdp_site_users',
+												nonce : mpd_admin_scripts_vars.nonce,
 												el2blogid : blog_id,
 												sourceblog : post_type_name
 											};

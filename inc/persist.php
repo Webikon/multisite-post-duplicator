@@ -87,7 +87,7 @@ function mpd_create_link_render(){
 			
 			<p><?php _e('Select the site where the post is that you want to link to', 'multisite-post-duplicator'); ?>:</p>
 			
-			<?php $sites = mpd_wp_get_sites();?>
+			<?php $sites = array_filter(mpd_wp_get_sites(), function($site){ return mpd_can_duplicate_to($site->blog_id); });?>
 			
 			<select id="create-link-site-select">
 
@@ -130,8 +130,15 @@ function mpd_create_link_render(){
  */
 function mpd_create_link_post_list(){
 
-	$site 			= $_POST['site'];
-	$post_id 		= $_POST['post_id'];
+	mpd_check_ajax_request();
+
+	$site 			= isset($_POST['site']) ? intval($_POST['site']) : 0;
+	$post_id 		= isset($_POST['post_id']) ? intval($_POST['post_id']) : 0;
+
+	if(!mpd_can_duplicate_to($site) || !current_user_can('edit_post', $post_id)){
+		wp_die(-1, 403);
+	}
+
 	$post_type 		= get_post_type( $post_id );
 	$postStatuses 	= array_keys(mpd_get_post_statuses());
 
@@ -194,9 +201,16 @@ function mpd_create_link_submit(){
 
 	global $wpdb;
 
-	$site 		= $_POST['site'];
-	$post_to_link 	= $_POST['post_to_link'];
-	$post_id 		= $_POST['post_id'];
+	mpd_check_ajax_request();
+
+	$site 		= isset($_POST['site']) ? intval($_POST['site']) : 0;
+	$post_to_link 	= isset($_POST['post_to_link']) ? intval($_POST['post_to_link']) : 0;
+	$post_id 		= isset($_POST['post_id']) ? intval($_POST['post_id']) : 0;
+
+	// A link lets later source saves overwrite the destination post.
+	if(!mpd_can_duplicate_to($site) || !current_user_can('edit_post', $post_id) || !current_user_can_for_blog($site, 'edit_post', $post_to_link)){
+		wp_die(-1, 403);
+	}
 
 	$wpdb->delete(
 		$wpdb->base_prefix . "mpd_log", 
@@ -1058,14 +1072,21 @@ function mpd_enqueue_datatables(){
 function mpd_persist_page(){
 
 	// Process romoval of link if user has clicked on the 'remove link' button
+	// mdp_options_page() checks the cap on this site only; the list covers the whole network.
 	if(isset($_GET['remove'])){
 
+		check_admin_referer('mpd_remove_link');
+
 		$args = array(
-			'source_id' 			=> $_GET['s'], 
-			'destination_id' 		=> $_GET['d'],
-			'source_post_id'		=> $_GET['sp'],
-			'destination_post_id'	=> $_GET['dp']
+			'source_id' 			=> isset($_GET['s']) ? intval($_GET['s']) : 0,
+			'destination_id' 		=> isset($_GET['d']) ? intval($_GET['d']) : 0,
+			'source_post_id'		=> isset($_GET['sp']) ? intval($_GET['sp']) : 0,
+			'destination_post_id'	=> isset($_GET['dp']) ? intval($_GET['dp']) : 0
 		);
+
+		if(!mpd_can_duplicate_to($args['source_id']) || !mpd_can_duplicate_to($args['destination_id'])){
+			wp_die(esc_html__('Sorry, you are not allowed to do that.'), 403);
+		}
 
 		mpd_remove_persist($args);
 	}
@@ -1109,7 +1130,7 @@ function mpd_persist_page(){
 	        			$source_post 			= get_blog_post($row->source_id, $row->source_post_id);
 	        			$destination_post 		= get_blog_post($row->destination_id, $row->destination_post_id);
 	        			$user_info 				= get_userdata($row->dup_user_id);
-	        			$remove_url = "options-general.php?page=multisite_post_duplicator&tab=persists&remove=1&s=". $row->source_id . "&d=" . $row->destination_id . "&sp=" . $row->source_post_id  . "&dp=" . $row->destination_post_id;
+	        			$remove_url = wp_nonce_url("options-general.php?page=multisite_post_duplicator&tab=persists&remove=1&s=". $row->source_id . "&d=" . $row->destination_id . "&sp=" . $row->source_post_id  . "&dp=" . $row->destination_post_id, 'mpd_remove_link');
 
 		        	?>
 

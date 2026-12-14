@@ -75,6 +75,8 @@ function mpd_publish_top_right(){
 
         <div class="metabox">
 
+            <?php wp_nonce_field('mpd_metabox', 'mpd_metabox_nonce'); ?>
+
             <?php do_action('mpd_before_metabox_content'); ?>
 
             <?php mpd_do_metabox_site_list();?>
@@ -250,32 +252,47 @@ function mpd_clone_post($post_id){
 
         }
 
-        if($choice = apply_filters('mpd_enter_the_loop', false, $_POST, $post_id)){  
+        if($choice = apply_filters('mpd_enter_the_loop', false, $_POST, $post_id)){
 
-            $mpd_blogs = apply_filters('mpd_selected_blogs', $_POST['mpd_blogs'], $_POST['ID']);
+            // save_post also fires outside the edit screen, so WordPress's own post nonce is not enough.
+            if(!mpd_verify_metabox_request($post_id)){
+
+                return $post_id;
+
+            }
+
+            $mpd_blogs = array_filter(
+                (array) apply_filters('mpd_selected_blogs', $_POST['mpd_blogs'], $post_id),
+                'mpd_can_duplicate_to'
+            );
+
+            $mpd_post_type = isset($_POST['post_type']) ? sanitize_key($_POST['post_type']) : '';
+            $mpd_prefix    = isset($_POST['mpd-prefix']) ? sanitize_text_field(wp_unslash($_POST['mpd-prefix'])) : '';
+            $mpd_status    = isset($_POST['mpd-new-status']) ? sanitize_key($_POST['mpd-new-status']) : '';
 
             foreach( $mpd_blogs as $mpd_blog_id ){
 
+                $mpd_blog_id = intval($mpd_blog_id);
                 $createdPost = false;
 
-                do_action('mpd_single_metabox_before', $_POST['ID'], $mpd_blog_id);   
-                
+                do_action('mpd_single_metabox_before', $post_id, $mpd_blog_id);
+
                 if(apply_filters('mpd_do_single_metabox_duplication', true)){
 
                     $createdPost = mpd_duplicate_over_multisite(
 
-                        $_POST["ID"],
-                        $mpd_blog_id, 
-                        $_POST["post_type"],
+                        $post_id,
+                        $mpd_blog_id,
+                        $mpd_post_type,
                         get_current_user_id(),
-                        $_POST["mpd-prefix"],
-                        $_POST["mpd-new-status"]
+                        $mpd_prefix,
+                        $mpd_status
 
                     );
 
                 }
                 if($createdPost){
-                    do_action('mpd_single_metabox_after', $_POST['ID'], $mpd_blog_id, $createdPost );
+                    do_action('mpd_single_metabox_after', $post_id, $mpd_blog_id, $createdPost );
                 }
                      
                 

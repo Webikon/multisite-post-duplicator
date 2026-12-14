@@ -36,10 +36,12 @@ function mdp_load_admin_styles(){
 		wp_enqueue_script(
 			'admin-scripts',
 			plugins_url( '../js/admin-scripts.js', __FILE__ ),
-			array( 'mdp-select2-core' )
+			array( 'mdp-select2-core' ),
+			MPD_VERSION
 		);
 
 		wp_localize_script('admin-scripts', 'mpd_admin_scripts_vars', array(
+				'nonce' => wp_create_nonce('mpd_ajax'),
 				'select_post_type' => __('Select a post post type to duplicate', 'multisite-post-duplicator'),
 				'select_post' => __('Select a post to duplicate', 'multisite-post-duplicator'),
 				'select_site' => __('Select a site to duplicate to', 'multisite-post-duplicator'),
@@ -96,7 +98,8 @@ function mdp_load_admin_styles(){
 	wp_enqueue_script(
 		'mdp-admin-settings-scripts',
 		plugins_url( '../js/admin.js', __FILE__ ),
-		array( 'jquery' )
+		array( 'jquery' ),
+		MPD_VERSION
 		
 	);
 
@@ -108,7 +111,8 @@ function mdp_load_admin_styles(){
 		'post_and_update' => __('Post & Update Linked Posts', 'multisite-post-duplicator'),
 		'post_and_dup' => __('Post & Duplicate', 'multisite-post-duplicator'),
 		'dup_and_update' => __('& Duplicate & Update Linked Posts', 'multisite-post-duplicator'),
-		'post_id' => $post_id
+		'post_id' => $post_id,
+		'nonce' => wp_create_nonce('mpd_ajax')
 		)
 	);
 
