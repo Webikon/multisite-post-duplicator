@@ -402,6 +402,11 @@ function mpd_get_images_from_the_content($post_id){
     //Collect the sourse content
     $html   = get_post_field( 'post_content', $post_id);
 
+    // PHP 8 throws on loadHTML(''), which made posts with empty content impossible to duplicate.
+    if ( '' === (string) $html ) {
+        return array();
+    }
+
     $doc    = new DOMDocument();
 
     @$doc->loadHTML($html);

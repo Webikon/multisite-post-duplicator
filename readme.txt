@@ -88,6 +88,7 @@ Unfortunately we don't support sub domain configurations at this time. You may u
 
 = 1.7.8 =
 * Security: fix cross-site request forgery (CVE-2016-10944). Every duplicate, link and dismiss request now needs a nonce and the MPD capability on the destination site: the Tools page form, the post and media metaboxes, the bulk "Duplicate to" actions, the "Remove Link" button and all ajax calls. Request input is sanitized.
+* Fix: duplicating a post with empty content no longer fails with a fatal error on PHP 8.
 
 = 1.7.6 =
 * ACF fields registered via php are now copied (thanks WillyMichel)
