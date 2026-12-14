@@ -101,15 +101,13 @@ function mpd_bulk_action() {
       if ( ! $get_site || count( $get_site ) == 0 ) {
         return;
       }
-      
-      if(isset($_REQUEST['post'])) {
-          //JM: fix for when not array
-          if ( is_array( $_REQUEST[ 'post' ] ) ) {
-              $post_ids = array_map('intval', $_REQUEST['post']);
-          } else {
-              $post_ids[] = $_REQUEST[ 'post' ];
-          }
-      }
+
+      // The list table form carries this nonce; core checks it only after load-edit.php has run.
+      check_admin_referer('bulk-posts');
+      mpd_require_duplicate_cap($get_site[0]);
+
+      $post_ids       = isset($_REQUEST['post']) ? array_map('intval', (array) $_REQUEST['post']) : array();
+      $mpd_post_type  = isset($_REQUEST['post_type']) ? sanitize_key($_REQUEST['post_type']) : 'post';
 
       $results          = array();
       $map_family_tree  = array();
@@ -129,7 +127,7 @@ function mpd_bulk_action() {
                 
                 $post_id, 
                 $get_site[0],
-                $_REQUEST['post_type'],
+                $mpd_post_type,
                 get_current_user_id(),
                 mpd_get_prefix(),
                 mpd_get_status()
@@ -161,7 +159,7 @@ function mpd_bulk_action() {
 
         if($countBatch){
             $destination_name     = get_blog_details($get_site[0])->blogname;
-            $destination_edit_url = get_admin_url( $get_site[0], 'edit.php?post_type='.$_REQUEST['post_type']);
+            $destination_edit_url = get_admin_url( $get_site[0], 'edit.php?post_type='.$mpd_post_type);
             $the_ess              = $countBatch != 1 ? __('posts have', 'multisite-post-duplicator') : __('post has', 'multisite-post-duplicator');
             $notice               = '<div class="updated"><p>'.$countBatch. " " . $the_ess . " " . __('been duplicated to', 'multisite-post-duplicator' ) ." '<a href='".$destination_edit_url."'>". $destination_name ."'</a></p></div>";
 

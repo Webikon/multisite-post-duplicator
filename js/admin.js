@@ -84,6 +84,7 @@ function mpd_do_create_link_ui(){
 
 		data =  {
 		 	action : 'mpd_create_link_post_list',
+		 	nonce  : mpd_admin_vars.nonce,
 		 	site   : jQuery( "#create-link-site-select" ).val(),
 		 	post_id : mpd_admin_vars.post_id
 		};
@@ -103,6 +104,7 @@ function mpd_do_create_link_ui(){
 
 					datasubmit =  {
 					 	action 		: 'mpd_create_link_submit',
+					 	nonce 		: mpd_admin_vars.nonce,
 					 	site   		: jQuery( "#create-link-site-select" ).val(),
 					 	post_to_link 	: jQuery( "#create-link-post-select" ).val(),
 					 	post_id 		: mpd_admin_vars.post_id

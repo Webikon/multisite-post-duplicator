@@ -68,12 +68,16 @@ function mpd_bulk_action_media(){
     $action         = $wp_list_table->current_action();
 
     if (0 === strpos($action, 'dup')) {
-      
-        preg_match("/(?<=dup-)\d+/", $action, $get_site);
-          
-        if(isset($_REQUEST['media'])) {
-            $post_ids = array_map('intval', $_REQUEST['media']);
+
+        if(!preg_match("/(?<=dup-)\d+/", $action, $get_site)){
+            return;
         }
+
+        // The list table form carries this nonce; core checks it only after load-upload.php has run.
+        check_admin_referer('bulk-media');
+        mpd_require_duplicate_cap($get_site[0]);
+
+        $post_ids = isset($_REQUEST['media']) ? array_map('intval', (array) $_REQUEST['media']) : array();
 
         $results = array();
 
@@ -121,13 +125,13 @@ add_action('load-upload.php', 'mpd_bulk_action_media');
  * @return null
  *
 */
-function mpd_media_metabox_duplicate(){
+function mpd_media_metabox_duplicate($post_id){
 
-    if(isset($_POST['mpd_blogs'])){
+    if(isset($_POST['mpd_blogs']) && mpd_verify_metabox_request($post_id)){
 
-        foreach ($_POST['mpd_blogs'] as $key => $site) {
+        foreach (array_filter((array) $_POST['mpd_blogs'], 'mpd_can_duplicate_to') as $key => $site) {
 
-            $attach_id = mpd_media_duplicate($_POST['post_ID'], intval($site));
+            $attach_id = mpd_media_duplicate(intval($post_id), intval($site));
             
             $blog_details  = get_blog_details(intval($site));
             $site_name     = $blog_details->blogname;

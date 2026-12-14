@@ -40,12 +40,17 @@ function mpd_admin_menu_markup(){
 
 	if(isset($_POST['duplicate-submit'])){
 
-			$mdp_PostType 	= $_POST['el0'];
-			$mdp_PostID 	= $_POST['el1'];
-			$mdp_NewBlog 	= $_POST['el2'];
-			$mdp_userID 	= $_POST['el3'];
-			$mdp_prefix 	= $_POST['mdp-prefix'];
-			$mdp_postStatus = $_POST['mpd-post-status'];
+			check_admin_referer('mpd_duplicate');
+
+			$mdp_NewBlog 	= isset($_POST['el2']) ? intval($_POST['el2']) : 0;
+
+			mpd_require_duplicate_cap($mdp_NewBlog);
+
+			$mdp_PostType 	= isset($_POST['el0']) ? sanitize_key($_POST['el0']) : '';
+			$mdp_PostID 	= isset($_POST['el1']) ? intval($_POST['el1']) : 0;
+			$mdp_userID 	= isset($_POST['el3']) ? intval($_POST['el3']) : 0;
+			$mdp_prefix 	= isset($_POST['mdp-prefix']) ? sanitize_text_field(wp_unslash($_POST['mdp-prefix'])) : '';
+			$mdp_postStatus = isset($_POST['mpd-post-status']) ? sanitize_key($_POST['mpd-post-status']) : '';
 
 			$new_post_obj 	= mpd_duplicate_over_multisite($mdp_PostID, $mdp_NewBlog, $mdp_PostType, $mdp_userID, $mdp_prefix, $mdp_postStatus);
 
@@ -82,7 +87,9 @@ function mpd_admin_menu_markup(){
 
 		<?php endif ?>
 
-    	<form id="thefirstform" action="<?php echo $_SERVER['REQUEST_URI']; ?>" method="post">
+    	<form id="thefirstform" action="<?php echo esc_url($_SERVER['REQUEST_URI']); ?>" method="post">
+
+			<?php wp_nonce_field('mpd_duplicate'); ?>
 
     		<div class="metabox">
 
@@ -170,14 +177,19 @@ function mpd_admin_menu_markup(){
 
 function mdp_get_posts_for_type(){
 
-	if($_POST['post_type'] == ' - All Post Types -' ){
+	mpd_check_ajax_request();
+
+	$requested_type = isset($_POST['post_type']) ? wp_unslash($_POST['post_type']) : '';
+
+	if($requested_type == ' - All Post Types -' ){
 
 			$mpd_posttype_query = 'any';
 			$all= true;
 
 	}else{
 
-			$mpd_posttype_query = $_POST['post_type'];
+			// The JS sends the option's label (e.g. "\n\tPost\n"), sanitize_key turns it into the slug.
+			$mpd_posttype_query = sanitize_key($requested_type);
 			$all= false;
 			
 	}
@@ -227,7 +239,9 @@ add_action( 'wp_ajax_mdp_get_posts', 'mdp_get_posts_for_type');
 
 function mdp_get_site_on_network(){
 
-	$sites 	= mpd_wp_get_sites();
+	mpd_check_ajax_request();
+
+	$sites 	= array_filter(mpd_wp_get_sites(), function($site){ return mpd_can_duplicate_to($site->blog_id); });
 
 	ob_start()?>
 
@@ -264,9 +278,18 @@ add_action( 'wp_ajax_mdp_get_sites', 'mdp_get_site_on_network');
  */
 function mdp_get_users_on_site(){
 
+	mpd_check_ajax_request();
+
+	$blog_id = isset($_POST['el2blogid']) ? intval($_POST['el2blogid']) : 0;
+
+	// Also rejects 0, which would make get_users() list users of the whole network.
+	if(!mpd_can_duplicate_to($blog_id)){
+		wp_die(-1, 403);
+	}
+
 	$args = array(
 
-		'blog_id'      => $_POST['el2blogid'],
+		'blog_id'      => $blog_id,
 
 	 );
 
